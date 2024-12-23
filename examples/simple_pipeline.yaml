@@ -1,0 +1,38 @@
+id: simple_pipeline
+name: Simple Data Pipeline
+description: A simple pipeline that fetches data and processes it
+schedule:
+  cron: "0 */6 * * *"
+tags:
+  - data
+  - example
+environment:
+  DATA_DIR: "/tmp/pipeline_data"
+  LOG_LEVEL: "info"
+tasks:
+  - id: fetch_data
+    name: Fetch Raw Data
+    type: shell
+    command: |
+      mkdir -p $DATA_DIR
+      curl -s "https://api.github.com/repos/golang/go/commits?per_page=5" > $DATA_DIR/commits.json
+      echo "Data fetched successfully"
+    timeout_seconds: 30
+    retry_count: 2
+    environment:
+      FETCH_URL: "https://api.github.com/repos/golang/go/commits"
+
+  - id: process_data
+    name: Process Data
+    type: shell
+    command: |
+      if [ -f "$DATA_DIR/commits.json" ]; then
+        jq '.[] | {sha: .sha, message: .commit.message, author: .commit.author.name}' $DATA_DIR/commits.json > $DATA_DIR/processed.json
+        echo "Processing completed. $(wc -l < $DATA_DIR/processed.json) records processed"
+      else
+        echo "No data file found" && exit 1
+      fi
+    depends_on:
+      - fetch_data
+    timeout_seconds: 20
+    retry_count: 1
