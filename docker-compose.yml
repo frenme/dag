@@ -1,0 +1,53 @@
+version: '3.8'
+
+services:
+  postgres:
+    image: postgres:15-alpine
+    container_name: goflow_postgres
+    environment:
+      POSTGRES_DB: goflow
+      POSTGRES_USER: goflow
+      POSTGRES_PASSWORD: goflow123
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U goflow"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+
+  goflow:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    container_name: goflow_app
+    ports:
+      - "8080:8080"
+    environment:
+      - DB_HOST=postgres
+      - DB_PORT=5432
+      - DB_USER=goflow
+      - DB_PASSWORD=goflow123
+      - DB_NAME=goflow
+    volumes:
+      - ./examples:/app/examples:ro
+    depends_on:
+      postgres:
+        condition: service_healthy
+    command: [
+      "/app/goflowd",
+      "-db-host=postgres",
+      "-db-port=5432",
+      "-db-user=goflow", 
+      "-db-password=goflow123",
+      "-db-name=goflow",
+      "-port=8080",
+      "-workers=4",
+      "-dags-dir=/app/examples"
+    ]
+
+volumes:
+  postgres_data:
