@@ -1,0 +1,85 @@
+{
+  "id": "complex_pipeline",
+  "name": "Complex Data Processing Pipeline",
+  "description": "A complex pipeline showcasing different task types and dependencies",
+  "schedule": {
+    "cron": "0 2 * * *"
+  },
+  "tags": ["data", "complex", "production"],
+  "environment": {
+    "WORKSPACE": "/tmp/complex_pipeline",
+    "LOG_LEVEL": "debug"
+  },
+  "tasks": [
+    {
+      "id": "setup_workspace",
+      "name": "Setup Workspace",
+      "type": "shell",
+      "command": "mkdir -p $WORKSPACE && echo 'Workspace created at $WORKSPACE'",
+      "timeout_seconds": 10,
+      "retry_count": 1
+    },
+    {
+      "id": "download_data_source1",
+      "name": "Download Data Source 1",
+      "type": "http",
+      "url": "https://api.github.com/repos/golang/go/releases/latest",
+      "method": "GET",
+      "headers": {
+        "Accept": "application/json"
+      },
+      "depends_on": ["setup_workspace"],
+      "timeout_seconds": 45,
+      "retry_count": 3
+    },
+    {
+      "id": "download_data_source2", 
+      "name": "Download Data Source 2",
+      "type": "http",
+      "url": "https://api.github.com/repos/golang/go/tags",
+      "method": "GET",
+      "headers": {
+        "Accept": "application/json"
+      },
+      "depends_on": ["setup_workspace"],
+      "timeout_seconds": 45,
+      "retry_count": 3
+    },
+    {
+      "id": "validate_data",
+      "name": "Validate Downloaded Data",
+      "type": "function",
+      "function": "echo",
+      "environment": {
+        "message": "Data validation completed successfully"
+      },
+      "depends_on": ["download_data_source1", "download_data_source2"],
+      "timeout_seconds": 15
+    },
+    {
+      "id": "process_data",
+      "name": "Process Data",
+      "type": "shell",
+      "command": "echo 'Processing data in $WORKSPACE' && echo 'Process completed at $(date)' > $WORKSPACE/process_log.txt",
+      "depends_on": ["validate_data"],
+      "timeout_seconds": 60,
+      "retry_count": 2
+    },
+    {
+      "id": "generate_report",
+      "name": "Generate Report",
+      "type": "shell", 
+      "command": "echo 'Generating final report...' && echo 'Report generated at $(date)' > $WORKSPACE/report.txt && cat $WORKSPACE/report.txt",
+      "depends_on": ["process_data"],
+      "timeout_seconds": 30
+    },
+    {
+      "id": "cleanup",
+      "name": "Cleanup Workspace",
+      "type": "shell",
+      "command": "echo 'Cleaning up workspace $WORKSPACE' && ls -la $WORKSPACE",
+      "depends_on": ["generate_report"],
+      "timeout_seconds": 15
+    }
+  ]
+}

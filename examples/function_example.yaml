@@ -1,0 +1,49 @@
+id: function_example
+name: Function Pipeline
+description: Example pipeline demonstrating Go function execution
+schedule:
+  interval: "15m"
+tags:
+  - function
+  - example
+  - builtin
+environment:
+  MESSAGE: "Hello from GoFlow Functions!"
+  DURATION: "2s"
+tasks:
+  - id: greeting
+    name: Greeting Function
+    type: function
+    function: echo
+    environment:
+      message: "Welcome to GoFlow function execution!"
+    timeout_seconds: 5
+
+  - id: env_check
+    name: Environment Check
+    type: function
+    function: env_check
+    depends_on:
+      - greeting
+    timeout_seconds: 5
+
+  - id: simulate_work
+    name: Simulate Work
+    type: function
+    function: sleep
+    environment:
+      duration: "1s"
+    depends_on:
+      - env_check
+    timeout_seconds: 10
+
+  - id: final_message
+    name: Final Message
+    type: shell
+    command: |
+      echo "Function pipeline completed successfully"
+      echo "All functions executed properly"
+      date
+    depends_on:
+      - simulate_work
+    timeout_seconds: 5

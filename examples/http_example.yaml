@@ -1,0 +1,47 @@
+id: http_example
+name: HTTP Request Pipeline
+description: Example pipeline demonstrating HTTP task execution
+schedule:
+  cron: "0 */4 * * *"
+tags:
+  - http
+  - example
+  - api
+environment:
+  API_BASE_URL: "https://api.github.com"
+  TIMEOUT: "30"
+tasks:
+  - id: fetch_repo_info
+    name: Fetch Repository Information
+    type: http
+    url: "https://api.github.com/repos/golang/go"
+    method: GET
+    headers:
+      Accept: "application/vnd.github.v3+json"
+      User-Agent: "GoFlow/1.0"
+    timeout_seconds: 30
+    retry_count: 2
+
+  - id: fetch_contributors
+    name: Fetch Top Contributors
+    type: http
+    url: "https://api.github.com/repos/golang/go/contributors"
+    method: GET
+    headers:
+      Accept: "application/vnd.github.v3+json"
+      User-Agent: "GoFlow/1.0"
+    depends_on:
+      - fetch_repo_info
+    timeout_seconds: 30
+    retry_count: 1
+
+  - id: process_data
+    name: Process Fetched Data
+    type: shell
+    command: |
+      echo "Repository info and contributors fetched successfully"
+      echo "Processing completed at $(date)"
+      echo "Data size: $(echo '$FETCH_RESULT' | wc -c) bytes"
+    depends_on:
+      - fetch_contributors
+    timeout_seconds: 10
