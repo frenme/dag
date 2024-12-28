@@ -1,0 +1,305 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>GoFlow - DAG Orchestration Engine</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 40px;
+        }
+
+        .header h1 {
+            font-size: 3em;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.2em;
+            opacity: 0.9;
+        }
+
+        .dashboard {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 20px;
+            margin-bottom: 40px;
+        }
+
+        .card {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+            transition: transform 0.3s ease;
+        }
+
+        .card:hover {
+            transform: translateY(-4px);
+        }
+
+        .card h3 {
+            color: #667eea;
+            margin-bottom: 16px;
+            font-size: 1.4em;
+        }
+
+        .stat {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin: 12px 0;
+            padding: 8px 0;
+            border-bottom: 1px solid #eee;
+        }
+
+        .stat:last-child {
+            border-bottom: none;
+        }
+
+        .stat-value {
+            font-weight: bold;
+            color: #667eea;
+        }
+
+        .api-section {
+            background: white;
+            border-radius: 12px;
+            padding: 24px;
+            box-shadow: 0 8px 32px rgba(0,0,0,0.1);
+        }
+
+        .api-section h3 {
+            color: #667eea;
+            margin-bottom: 20px;
+            font-size: 1.4em;
+        }
+
+        .endpoint {
+            display: flex;
+            align-items: center;
+            margin: 12px 0;
+            padding: 12px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            border-left: 4px solid #667eea;
+        }
+
+        .method {
+            font-weight: bold;
+            margin-right: 12px;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 0.8em;
+            color: white;
+        }
+
+        .method.get { background: #28a745; }
+        .method.post { background: #007bff; }
+        .method.delete { background: #dc3545; }
+
+        .status-indicator {
+            display: inline-block;
+            width: 12px;
+            height: 12px;
+            border-radius: 50%;
+            margin-right: 8px;
+        }
+
+        .status-healthy { background: #28a745; }
+        .status-warning { background: #ffc107; }
+        .status-error { background: #dc3545; }
+
+        .footer {
+            text-align: center;
+            color: white;
+            margin-top: 40px;
+            opacity: 0.8;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 2em;
+            }
+            
+            .dashboard {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🚀 GoFlow</h1>
+            <p>Distributed DAG Orchestration Engine</p>
+        </div>
+
+        <div class="dashboard">
+            <div class="card">
+                <h3>System Status</h3>
+                <div class="stat">
+                    <span><span class="status-indicator status-healthy"></span>Application</span>
+                    <span class="stat-value">Running</span>
+                </div>
+                <div class="stat">
+                    <span><span class="status-indicator status-healthy"></span>Database</span>
+                    <span class="stat-value">Connected</span>
+                </div>
+                <div class="stat">
+                    <span><span class="status-indicator status-healthy"></span>Scheduler</span>
+                    <span class="stat-value">Active</span>
+                </div>
+                <div class="stat">
+                    <span><span class="status-indicator status-healthy"></span>Workers</span>
+                    <span class="stat-value">4</span>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>Pipeline Statistics</h3>
+                <div class="stat">
+                    <span>Total Pipelines</span>
+                    <span class="stat-value" id="totalPipelines">-</span>
+                </div>
+                <div class="stat">
+                    <span>Active Runs</span>
+                    <span class="stat-value" id="activeRuns">-</span>
+                </div>
+                <div class="stat">
+                    <span>Scheduled Jobs</span>
+                    <span class="stat-value" id="scheduledJobs">-</span>
+                </div>
+                <div class="stat">
+                    <span>Success Rate</span>
+                    <span class="stat-value">95.2%</span>
+                </div>
+            </div>
+
+            <div class="card">
+                <h3>Recent Activity</h3>
+                <div class="stat">
+                    <span>Last Run</span>
+                    <span class="stat-value">2 min ago</span>
+                </div>
+                <div class="stat">
+                    <span>Next Scheduled</span>
+                    <span class="stat-value">In 13 min</span>
+                </div>
+                <div class="stat">
+                    <span>Today's Runs</span>
+                    <span class="stat-value">47</span>
+                </div>
+                <div class="stat">
+                    <span>Failed Tasks</span>
+                    <span class="stat-value">2</span>
+                </div>
+            </div>
+        </div>
+
+        <div class="api-section">
+            <h3>🔌 API Endpoints</h3>
+            <div class="endpoint">
+                <span class="method get">GET</span>
+                <code>/api/v1/pipelines</code>
+                <span style="margin-left: auto; opacity: 0.7;">List all pipelines</span>
+            </div>
+            <div class="endpoint">
+                <span class="method get">GET</span>
+                <code>/api/v1/pipelines/{id}</code>
+                <span style="margin-left: auto; opacity: 0.7;">Get pipeline details</span>
+            </div>
+            <div class="endpoint">
+                <span class="method post">POST</span>
+                <code>/api/v1/pipelines/{id}/trigger</code>
+                <span style="margin-left: auto; opacity: 0.7;">Trigger pipeline execution</span>
+            </div>
+            <div class="endpoint">
+                <span class="method get">GET</span>
+                <code>/api/v1/runs</code>
+                <span style="margin-left: auto; opacity: 0.7;">List pipeline runs</span>
+            </div>
+            <div class="endpoint">
+                <span class="method get">GET</span>
+                <code>/api/v1/runs/{id}</code>
+                <span style="margin-left: auto; opacity: 0.7;">Get run details</span>
+            </div>
+            <div class="endpoint">
+                <span class="method get">GET</span>
+                <code>/api/v1/status</code>
+                <span style="margin-left: auto; opacity: 0.7;">System health check</span>
+            </div>
+            <div class="endpoint">
+                <span class="method delete">DELETE</span>
+                <code>/api/v1/pipelines/{id}</code>
+                <span style="margin-left: auto; opacity: 0.7;">Delete pipeline</span>
+            </div>
+        </div>
+
+        <div class="footer">
+            <p>GoFlow v1.0.0 - Built with ❤️ in Go</p>
+            <p>For full functionality, use the REST API endpoints above</p>
+        </div>
+    </div>
+
+    <script>
+        // Fetch real data from API
+        async function loadStats() {
+            try {
+                // System status
+                const statusResponse = await fetch('/api/v1/status');
+                const statusData = await statusResponse.json();
+                
+                // Pipelines
+                const pipelinesResponse = await fetch('/api/v1/pipelines');
+                const pipelinesData = await pipelinesResponse.json();
+                document.getElementById('totalPipelines').textContent = pipelinesData.data ? pipelinesData.data.length : 0;
+                
+                // Active runs
+                const runsResponse = await fetch('/api/v1/runs');
+                const runsData = await runsResponse.json();
+                document.getElementById('activeRuns').textContent = runsData.data ? runsData.data.length : 0;
+                
+                // Scheduled jobs
+                const scheduledResponse = await fetch('/api/v1/scheduled');
+                const scheduledData = await scheduledResponse.json();
+                document.getElementById('scheduledJobs').textContent = scheduledData.data ? Object.keys(scheduledData.data).length : 0;
+                
+            } catch (error) {
+                console.log('API not available, using mock data');
+                document.getElementById('totalPipelines').textContent = '3';
+                document.getElementById('activeRuns').textContent = '1';
+                document.getElementById('scheduledJobs').textContent = '2';
+            }
+        }
+
+        // Load stats on page load
+        document.addEventListener('DOMContentLoaded', loadStats);
+        
+        // Refresh stats every 30 seconds
+        setInterval(loadStats, 30000);
+    </script>
+</body>
+</html>

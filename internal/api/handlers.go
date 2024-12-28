@@ -60,6 +60,8 @@ func (s *Server) setupRoutes() {
 	api.HandleFunc("/status", s.getStatus).Methods("GET")
 	api.HandleFunc("/scheduled", s.getScheduledJobs).Methods("GET")
 
+	s.router.PathPrefix("/").Handler(http.FileServer(http.Dir("./webui/")))
+
 	s.router.Use(s.loggingMiddleware)
 	s.router.Use(s.corsMiddleware)
 }
