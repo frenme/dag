@@ -10,6 +10,7 @@ import (
 
 	"github.com/gorilla/mux"
 	"goflow/internal/dag"
+	"goflow/internal/metrics"
 	"goflow/internal/scheduler"
 	"goflow/internal/storage"
 )
@@ -59,10 +60,12 @@ func (s *Server) setupRoutes() {
 
 	api.HandleFunc("/status", s.getStatus).Methods("GET")
 	api.HandleFunc("/scheduled", s.getScheduledJobs).Methods("GET")
+	api.HandleFunc("/metrics", s.getMetrics).Methods("GET")
 
 	s.router.PathPrefix("/").Handler(http.FileServer(http.Dir("./webui/")))
 
-	s.router.Use(s.loggingMiddleware)
+	s.router.Use(s.recoveryMiddleware)
+	s.router.Use(s.metricsMiddleware)
 	s.router.Use(s.corsMiddleware)
 }
 
@@ -265,6 +268,11 @@ func (s *Server) getStatus(w http.ResponseWriter, r *http.Request) {
 func (s *Server) getScheduledJobs(w http.ResponseWriter, r *http.Request) {
 	jobs := s.scheduler.GetScheduledJobs()
 	s.sendResponse(w, http.StatusOK, jobs)
+}
+
+func (s *Server) getMetrics(w http.ResponseWriter, r *http.Request) {
+	m := metrics.GetGlobalMetrics()
+	s.sendResponse(w, http.StatusOK, m.ToMap())
 }
 
 func (s *Server) sendResponse(w http.ResponseWriter, status int, data interface{}) {
