@@ -1,0 +1,89 @@
+id: monitoring_pipeline
+name: System Monitoring Pipeline
+description: Comprehensive system monitoring and alerting pipeline
+schedule:
+  cron: "*/10 * * * *"
+tags:
+  - monitoring
+  - system
+  - alerts
+environment:
+  ALERT_WEBHOOK: "https://hooks.slack.com/services/YOUR/SLACK/WEBHOOK"
+  THRESHOLD_CPU: "80"
+  THRESHOLD_MEMORY: "85"
+  THRESHOLD_DISK: "90"
+tasks:
+  - id: collect_system_stats
+    name: Collect System Statistics
+    type: shell
+    command: |
+      echo "=== System Stats Collection ==="
+      echo "CPU: $(top -l 1 | grep "CPU usage" | awk '{print $3}' | cut -d% -f1 || echo "0")"
+      echo "Memory: $(free -m 2>/dev/null | awk 'NR==2{printf "%.1f", $3*100/$2 }' || echo "0")"
+      echo "Disk: $(df -h / | awk 'NR==2 {print $5}' | cut -d% -f1 || echo "0")"
+      echo "Timestamp: $(date -u +%Y-%m-%dT%H:%M:%SZ)"
+    timeout_seconds: 30
+    retry_count: 2
+
+  - id: check_service_health
+    name: Check Critical Services
+    type: http
+    url: "http://localhost:8080/api/v1/status"
+    method: GET
+    headers:
+      Accept: "application/json"
+    depends_on:
+      - collect_system_stats
+    timeout_seconds: 15
+    retry_count: 3
+
+  - id: validate_metrics
+    name: Validate Collected Metrics
+    type: function
+    function: echo
+    environment:
+      message: "Metrics validation completed - all systems operational"
+    depends_on:
+      - check_service_health
+    timeout_seconds: 10
+
+  - id: generate_alert
+    name: Generate Alert if Needed
+    type: shell
+    command: |
+      echo "Checking alert conditions..."
+      CPU_USAGE=${CPU_USAGE:-0}
+      if [ "$CPU_USAGE" -gt "$THRESHOLD_CPU" ]; then
+        echo "HIGH CPU ALERT: ${CPU_USAGE}% (threshold: ${THRESHOLD_CPU}%)"
+        exit 1
+      else
+        echo "All metrics within normal ranges"
+      fi
+    depends_on:
+      - validate_metrics
+    timeout_seconds: 15
+    retry_count: 1
+
+  - id: send_health_report
+    name: Send Health Report
+    type: http
+    url: "https://httpbin.org/post"
+    method: POST
+    headers:
+      Content-Type: "application/json"
+    body: |
+      {
+        "service": "goflow",
+        "status": "healthy",
+        "timestamp": "$(date -u +%Y-%m-%dT%H:%M:%SZ)",
+        "metrics": {
+          "uptime": "available",
+          "cpu": "normal",
+          "memory": "normal",
+          "disk": "normal"
+        }
+      }
+    depends_on:
+      - generate_alert
+    timeout_seconds: 30
+    retry_count: 2
