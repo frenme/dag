@@ -97,16 +97,8 @@ func (d *DAG) ToJSON() ([]byte, error) {
 }
 
 func (d *DAG) Validate() error {
-	if d.ID == "" {
-		return ErrInvalidDAGID
-	}
-	if d.Name == "" {
-		return ErrInvalidDAGName
-	}
-	if len(d.Tasks) == 0 {
-		return ErrNoTasks
-	}
-	return d.validateDependencies()
+	validator := NewValidator()
+	return validator.ValidateDAG(d)
 }
 
 func (d *DAG) validateDependencies() error {
