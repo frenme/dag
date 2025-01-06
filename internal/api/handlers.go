@@ -13,6 +13,7 @@ import (
 	"goflow/internal/metrics"
 	"goflow/internal/scheduler"
 	"goflow/internal/storage"
+	"goflow/internal/version"
 )
 
 type Server struct {
@@ -251,9 +252,11 @@ func (s *Server) getTask(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Server) getStatus(w http.ResponseWriter, r *http.Request) {
+	versionInfo := version.GetVersion()
+	
 	status := map[string]interface{}{
 		"status":     "healthy",
-		"version":    "1.0.0",
+		"version":    versionInfo,
 		"timestamp":  s.getCurrentTimestamp(),
 		"components": map[string]string{
 			"database":  "connected",
