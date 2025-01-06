@@ -1,18 +1,21 @@
 package main
 
 import (
+	"context"
 	"flag"
 	"log"
 	"net/http"
 	"os"
 	"os/signal"
 	"syscall"
+	"time"
 
 	"goflow/internal/api"
 	"goflow/internal/dag"
 	"goflow/internal/executor"
 	"goflow/internal/scheduler"
 	"goflow/internal/storage"
+	"goflow/internal/version"
 )
 
 var (
@@ -30,7 +33,7 @@ func main() {
 	flag.Parse()
 
 	logger := log.New(os.Stdout, "[GoFlow] ", log.LstdFlags|log.Lshortfile)
-	logger.Println("Starting GoFlow...")
+	logger.Printf("Starting %s", version.GetVersion().String())
 
 	dbConfig := &storage.Config{
 		Host:     *dbHost,
@@ -66,9 +69,14 @@ func main() {
 		logger.Fatalf("Failed to start scheduler: %v", err)
 	}
 
+	httpServer := &http.Server{
+		Addr:    ":" + *port,
+		Handler: server,
+	}
+
 	go func() {
 		logger.Printf("Starting HTTP server on port %s", *port)
-		if err := http.ListenAndServe(":"+*port, server); err != nil && err != http.ErrServerClosed {
+		if err := httpServer.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			logger.Fatalf("HTTP server failed: %v", err)
 		}
 	}()
@@ -77,7 +85,15 @@ func main() {
 	signal.Notify(quit, syscall.SIGINT, syscall.SIGTERM)
 	<-quit
 
-	logger.Println("Shutting down...")
+	logger.Println("Shutting down gracefully...")
+	
+	ctx, cancel := context.WithTimeout(context.Background(), 10*time.Second)
+	defer cancel()
+
+	if err := httpServer.Shutdown(ctx); err != nil {
+		logger.Printf("HTTP server shutdown error: %v", err)
+	}
+
 	scheduler.Stop()
 	logger.Println("GoFlow stopped")
 }
