@@ -16,6 +16,7 @@ import (
 	"goflow/internal/scheduler"
 	"goflow/internal/storage"
 	"goflow/internal/version"
+	"goflow/pkg/config"
 )
 
 var (
@@ -32,16 +33,43 @@ var (
 func main() {
 	flag.Parse()
 
+	cfg := config.LoadFromEnv()
+	
+	if *port != "8080" {
+		cfg.Port = *port
+	}
+	if *workers != 4 {
+		cfg.Workers = *workers
+	}
+	if *dagsDir != "./examples" {
+		cfg.DAGsDir = *dagsDir
+	}
+	if *dbHost != "localhost" {
+		cfg.Database.Host = *dbHost
+	}
+	if *dbPort != 5432 {
+		cfg.Database.Port = *dbPort
+	}
+	if *dbUser != "goflow" {
+		cfg.Database.User = *dbUser
+	}
+	if *dbPass != "goflow123" {
+		cfg.Database.Password = *dbPass
+	}
+	if *dbName != "goflow" {
+		cfg.Database.DBName = *dbName
+	}
+
 	logger := log.New(os.Stdout, "[GoFlow] ", log.LstdFlags|log.Lshortfile)
 	logger.Printf("Starting %s", version.GetVersion().String())
 
 	dbConfig := &storage.Config{
-		Host:     *dbHost,
-		Port:     *dbPort,
-		User:     *dbUser,
-		Password: *dbPass,
-		DBName:   *dbName,
-		SSLMode:  "disable",
+		Host:     cfg.Database.Host,
+		Port:     cfg.Database.Port,
+		User:     cfg.Database.User,
+		Password: cfg.Database.Password,
+		DBName:   cfg.Database.DBName,
+		SSLMode:  cfg.Database.SSLMode,
 	}
 
 	db, err := storage.NewDatabase(dbConfig)
@@ -55,14 +83,14 @@ func main() {
 	registry := executor.NewExecutorRegistry()
 	registry.RegisterDefaults()
 
-	engine := dag.NewEngine(repository, registry, *workers, logger)
+	engine := dag.NewEngine(repository, registry, cfg.Workers, logger)
 
 	scheduler := scheduler.NewScheduler(repository, engine, logger)
 
 	server := api.NewServer(repository, scheduler, engine, logger)
 
-	if *dagsDir != "" {
-		loadDAGsFromDirectory(*dagsDir, repository, scheduler, logger)
+	if cfg.DAGsDir != "" {
+		loadDAGsFromDirectory(cfg.DAGsDir, repository, scheduler, logger)
 	}
 
 	if err := scheduler.Start(); err != nil {
@@ -70,12 +98,12 @@ func main() {
 	}
 
 	httpServer := &http.Server{
-		Addr:    ":" + *port,
+		Addr:    ":" + cfg.Port,
 		Handler: server,
 	}
 
 	go func() {
-		logger.Printf("Starting HTTP server on port %s", *port)
+		logger.Printf("Starting HTTP server on port %s", cfg.Port)
 		if err := httpServer.ListenAndServe(); err != nil && err != http.ErrServerClosed {
 			logger.Fatalf("HTTP server failed: %v", err)
 		}

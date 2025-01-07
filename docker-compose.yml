@@ -32,22 +32,16 @@ services:
       - DB_USER=goflow
       - DB_PASSWORD=goflow123
       - DB_NAME=goflow
+      - PORT=8080
+      - WORKERS=4
+      - DAGS_DIR=/app/examples
+      - LOG_LEVEL=info
     volumes:
       - ./examples:/app/examples:ro
     depends_on:
       postgres:
         condition: service_healthy
-    command: [
-      "/app/goflowd",
-      "-db-host=postgres",
-      "-db-port=5432",
-      "-db-user=goflow", 
-      "-db-password=goflow123",
-      "-db-name=goflow",
-      "-port=8080",
-      "-workers=4",
-      "-dags-dir=/app/examples"
-    ]
+    restart: unless-stopped
 
 volumes:
   postgres_data:
