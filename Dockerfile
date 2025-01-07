@@ -17,6 +17,7 @@ WORKDIR /app
 
 COPY --from=builder /build/goflowd .
 COPY examples/ ./examples/
+COPY webui/ ./webui/
 
 EXPOSE 8080
 
