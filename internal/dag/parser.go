@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 
+	"goflow/internal/types"
 	"gopkg.in/yaml.v3"
 )
 
@@ -16,7 +17,7 @@ func NewParser() *Parser {
 	return &Parser{}
 }
 
-func (p *Parser) ParseFile(filePath string) (*DAG, error) {
+func (p *Parser) ParseFile(filePath string) (*types.DAG, error) {
 	data, err := os.ReadFile(filePath)
 	if err != nil {
 		return nil, fmt.Errorf("failed to read file %s: %w", filePath, err)
@@ -33,8 +34,8 @@ func (p *Parser) ParseFile(filePath string) (*DAG, error) {
 	}
 }
 
-func (p *Parser) ParseYAML(data []byte) (*DAG, error) {
-	var dag DAG
+func (p *Parser) ParseYAML(data []byte) (*types.DAG, error) {
+	var dag types.DAG
 	if err := yaml.Unmarshal(data, &dag); err != nil {
 		return nil, fmt.Errorf("failed to parse YAML: %w", err)
 	}
@@ -46,8 +47,8 @@ func (p *Parser) ParseYAML(data []byte) (*DAG, error) {
 	return &dag, nil
 }
 
-func (p *Parser) ParseJSON(data []byte) (*DAG, error) {
-	var dag DAG
+func (p *Parser) ParseJSON(data []byte) (*types.DAG, error) {
+	var dag types.DAG
 	if err := json.Unmarshal(data, &dag); err != nil {
 		return nil, fmt.Errorf("failed to parse JSON: %w", err)
 	}
@@ -59,8 +60,8 @@ func (p *Parser) ParseJSON(data []byte) (*DAG, error) {
 	return &dag, nil
 }
 
-func (p *Parser) LoadFromDirectory(dirPath string) ([]*DAG, error) {
-	var dags []*DAG
+func (p *Parser) LoadFromDirectory(dirPath string) ([]*types.DAG, error) {
+	var dags []*types.DAG
 
 	err := filepath.Walk(dirPath, func(path string, info os.FileInfo, err error) error {
 		if err != nil {

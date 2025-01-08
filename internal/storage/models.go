@@ -3,7 +3,8 @@ package storage
 import (
 	"time"
 
-	"goflow/internal/dag"
+	"goflow/internal/types"
+	"gopkg.in/yaml.v3"
 )
 
 type DAGRecord struct {
@@ -60,16 +61,19 @@ func (TaskRunRecord) TableName() string {
 	return "task_runs"
 }
 
-func (d *DAGRecord) ToDAG() (*dag.DAG, error) {
-	parser := dag.NewParser()
-	return parser.ParseYAML([]byte(d.Content))
+func (d *DAGRecord) ToDAG() (*types.DAG, error) {
+	var dag types.DAG
+	if err := yaml.Unmarshal([]byte(d.Content), &dag); err != nil {
+		return nil, err
+	}
+	return &dag, nil
 }
 
-func (r *DAGRunRecord) ToDAGRun() *dag.DAGRun {
-	dagRun := &dag.DAGRun{
+func (r *DAGRunRecord) ToDAGRun() *types.DAGRun {
+	dagRun := &types.DAGRun{
 		ID:         r.ID,
 		DAGID:      r.DAGID,
-		Status:     dag.RunStatus(r.Status),
+		Status:     types.RunStatus(r.Status),
 		StartedAt:  r.StartedAt,
 		FinishedAt: r.FinishedAt,
 		CreatedAt:  r.CreatedAt,
@@ -83,12 +87,12 @@ func (r *DAGRunRecord) ToDAGRun() *dag.DAGRun {
 	return dagRun
 }
 
-func (t *TaskRunRecord) ToTaskRun() *dag.TaskRun {
-	return &dag.TaskRun{
+func (t *TaskRunRecord) ToTaskRun() *types.TaskRun {
+	return &types.TaskRun{
 		ID:         t.ID,
 		RunID:      t.RunID,
 		TaskID:     t.TaskID,
-		Status:     dag.TaskStatus(t.Status),
+		Status:     types.TaskStatus(t.Status),
 		StartedAt:  t.StartedAt,
 		FinishedAt: t.FinishedAt,
 		Output:     t.Output,

@@ -9,6 +9,7 @@ import (
 
 	"goflow/internal/executor"
 	"goflow/internal/storage"
+	"goflow/internal/types"
 )
 
 type Engine struct {
@@ -27,15 +28,15 @@ type WorkerPool struct {
 }
 
 type TaskExecution struct {
-	Run        *DAGRun
-	Task       *Task
-	TaskRun    *TaskRun
+	Run        *types.DAGRun
+	Task       *types.Task
+	TaskRun    *types.TaskRun
 	Engine     *Engine
 	ResultChan chan *TaskExecutionResult
 }
 
 type TaskExecutionResult struct {
-	TaskRun *TaskRun
+	TaskRun *types.TaskRun
 	Error   error
 }
 
@@ -48,7 +49,7 @@ func NewEngine(repository *storage.Repository, registry *executor.ExecutorRegist
 	}
 }
 
-func (e *Engine) ExecuteDAG(ctx context.Context, dagID string) (*DAGRun, error) {
+func (e *Engine) ExecuteDAG(ctx context.Context, dagID string) (*types.DAGRun, error) {
 	dag, err := e.repository.GetDAG(dagID)
 	if err != nil {
 		return nil, fmt.Errorf("failed to get DAG: %w", err)
@@ -65,7 +66,7 @@ func (e *Engine) ExecuteDAG(ctx context.Context, dagID string) (*DAGRun, error) 
 		defer func() {
 			if r := recover(); r != nil {
 				e.logger.Printf("DAG run %d panicked: %v", run.ID, r)
-				e.repository.UpdateDAGRunStatus(run.ID, RunStatusFailed, &time.Time{})
+				e.repository.UpdateDAGRunStatus(run.ID, types.RunStatusFailed, &time.Time{})
 			}
 		}()
 
@@ -73,25 +74,25 @@ func (e *Engine) ExecuteDAG(ctx context.Context, dagID string) (*DAGRun, error) 
 		if err != nil {
 			e.logger.Printf("DAG run %d failed: %v", run.ID, err)
 			finishedAt := time.Now()
-			e.repository.UpdateDAGRunStatus(run.ID, RunStatusFailed, &finishedAt)
+			e.repository.UpdateDAGRunStatus(run.ID, types.RunStatusFailed, &finishedAt)
 		} else {
 			e.logger.Printf("DAG run %d completed successfully", run.ID)
 			finishedAt := time.Now()
-			e.repository.UpdateDAGRunStatus(run.ID, RunStatusSuccess, &finishedAt)
+			e.repository.UpdateDAGRunStatus(run.ID, types.RunStatusSuccess, &finishedAt)
 		}
 	}()
 
 	return run, nil
 }
 
-func (e *Engine) executeDAGRun(ctx context.Context, dag *DAG, run *DAGRun) error {
-	e.repository.UpdateDAGRunStatus(run.ID, RunStatusRunning, nil)
+func (e *Engine) executeDAGRun(ctx context.Context, dag *types.DAG, run *types.DAGRun) error {
+	e.repository.UpdateDAGRunStatus(run.ID, types.RunStatusRunning, nil)
 
 	pool := e.createWorkerPool(ctx)
 	defer pool.Stop()
 
-	taskStatus := make(map[string]TaskStatus)
-	taskRuns := make(map[string]*TaskRun)
+	taskStatus := make(map[string]types.TaskStatus)
+	taskRuns := make(map[string]*types.TaskRun)
 	var mu sync.Mutex
 
 	for _, task := range dag.Tasks {
@@ -101,7 +102,7 @@ func (e *Engine) executeDAGRun(ctx context.Context, dag *DAG, run *DAGRun) error
 		}
 		
 		mu.Lock()
-		taskStatus[task.ID] = TaskStatusPending
+		taskStatus[task.ID] = types.TaskStatusPending
 		taskRuns[task.ID] = taskRun
 		mu.Unlock()
 	}
@@ -121,11 +122,11 @@ func (e *Engine) executeDAGRun(ctx context.Context, dag *DAG, run *DAGRun) error
 			wg.Add(1)
 			
 			mu.Lock()
-			taskStatus[task.ID] = TaskStatusRunning
+			taskStatus[task.ID] = types.TaskStatusRunning
 			taskRun := taskRuns[task.ID]
 			mu.Unlock()
 
-			go func(t Task, tr *TaskRun) {
+			go func(t types.Task, tr *types.TaskRun) {
 				defer wg.Done()
 				
 				execution := &TaskExecution{
@@ -141,9 +142,9 @@ func (e *Engine) executeDAGRun(ctx context.Context, dag *DAG, run *DAGRun) error
 
 				mu.Lock()
 				if result.Error != nil {
-					taskStatus[t.ID] = TaskStatusFailed
+					taskStatus[t.ID] = types.TaskStatusFailed
 				} else {
-					taskStatus[t.ID] = TaskStatusSuccess
+					taskStatus[t.ID] = types.TaskStatusSuccess
 				}
 				mu.Unlock()
 			}(task, taskRun)
@@ -158,17 +159,17 @@ func (e *Engine) executeDAGRun(ctx context.Context, dag *DAG, run *DAGRun) error
 	return nil
 }
 
-func (e *Engine) getReadyTasks(dag *DAG, taskStatus map[string]TaskStatus) []Task {
-	var ready []Task
+func (e *Engine) getReadyTasks(dag *types.DAG, taskStatus map[string]types.TaskStatus) []types.Task {
+	var ready []types.Task
 	
 	for _, task := range dag.Tasks {
-		if taskStatus[task.ID] != TaskStatusPending {
+		if taskStatus[task.ID] != types.TaskStatusPending {
 			continue
 		}
 
 		allDepsComplete := true
 		for _, dep := range task.DependsOn {
-			if taskStatus[dep] != TaskStatusSuccess {
+			if taskStatus[dep] != types.TaskStatusSuccess {
 				allDepsComplete = false
 				break
 			}
@@ -182,18 +183,18 @@ func (e *Engine) getReadyTasks(dag *DAG, taskStatus map[string]TaskStatus) []Tas
 	return ready
 }
 
-func (e *Engine) isDAGComplete(taskStatus map[string]TaskStatus) bool {
+func (e *Engine) isDAGComplete(taskStatus map[string]types.TaskStatus) bool {
 	for _, status := range taskStatus {
-		if status == TaskStatusPending || status == TaskStatusRunning {
+		if status == types.TaskStatusPending || status == types.TaskStatusRunning {
 			return false
 		}
 	}
 	return true
 }
 
-func (e *Engine) hasFailedTasks(taskStatus map[string]TaskStatus) bool {
+func (e *Engine) hasFailedTasks(taskStatus map[string]types.TaskStatus) bool {
 	for _, status := range taskStatus {
-		if status == TaskStatusFailed {
+		if status == types.TaskStatusFailed {
 			return true
 		}
 	}
@@ -257,7 +258,7 @@ func (pool *WorkerPool) executeTask(execution *TaskExecution) {
 
 	engine.logger.Printf("Worker executing task %s", task.ID)
 
-	err := engine.repository.UpdateTaskRun(taskRun.ID, TaskStatusRunning, "", "", nil)
+	err := engine.repository.UpdateTaskRun(taskRun.ID, types.TaskStatusRunning, "", "", nil)
 	if err != nil {
 		engine.logger.Printf("Failed to update task run status: %v", err)
 	}
@@ -275,7 +276,7 @@ func (pool *WorkerPool) executeTask(execution *TaskExecution) {
 	execCtx, cancel := context.WithCancel(pool.ctx)
 	defer cancel()
 
-	execResult, err := executor.Execute(execCtx, task, execution.Run.getEnvironment())
+	execResult, err := executor.Execute(execCtx, task, execution.Run.GetEnvironment())
 
 	finishedAt := time.Now()
 	if err != nil {
@@ -284,7 +285,7 @@ func (pool *WorkerPool) executeTask(execution *TaskExecution) {
 			errorMsg = execResult.Error
 		}
 		
-		engine.repository.UpdateTaskRun(taskRun.ID, TaskStatusFailed, "", errorMsg, &finishedAt)
+		engine.repository.UpdateTaskRun(taskRun.ID, types.TaskStatusFailed, "", errorMsg, &finishedAt)
 		execution.ResultChan <- &TaskExecutionResult{
 			TaskRun: taskRun,
 			Error:   err,
@@ -297,16 +298,10 @@ func (pool *WorkerPool) executeTask(execution *TaskExecution) {
 		output = execResult.Output
 	}
 
-	engine.repository.UpdateTaskRun(taskRun.ID, TaskStatusSuccess, output, "", &finishedAt)
+	engine.repository.UpdateTaskRun(taskRun.ID, types.TaskStatusSuccess, output, "", &finishedAt)
 	execution.ResultChan <- &TaskExecutionResult{
 		TaskRun: taskRun,
 		Error:   nil,
 	}
 }
 
-func (r *DAGRun) getEnvironment() map[string]string {
-	env := make(map[string]string)
-	env["GOFLOW_RUN_ID"] = fmt.Sprintf("%d", r.ID)
-	env["GOFLOW_DAG_ID"] = r.DAGID
-	return env
-}

@@ -6,7 +6,7 @@ import (
 	"time"
 
 	"gorm.io/gorm"
-	"goflow/internal/dag"
+	"goflow/internal/types"
 )
 
 type Repository struct {
@@ -17,7 +17,7 @@ func NewRepository(db *gorm.DB) *Repository {
 	return &Repository{db: db}
 }
 
-func (r *Repository) SaveDAG(d *dag.DAG) error {
+func (r *Repository) SaveDAG(d *types.DAG) error {
 	content, err := d.ToJSON()
 	if err != nil {
 		return fmt.Errorf("failed to serialize DAG: %w", err)
@@ -41,11 +41,11 @@ func (r *Repository) SaveDAG(d *dag.DAG) error {
 	return r.db.Create(&record).Error
 }
 
-func (r *Repository) GetDAG(id string) (*dag.DAG, error) {
+func (r *Repository) GetDAG(id string) (*types.DAG, error) {
 	var record DAGRecord
 	if err := r.db.Where("id = ? AND is_active = ?", id, true).First(&record).Error; err != nil {
 		if err == gorm.ErrRecordNotFound {
-			return nil, dag.ErrDAGNotFound
+			return nil, types.ErrDAGNotFound
 		}
 		return nil, err
 	}
@@ -53,13 +53,13 @@ func (r *Repository) GetDAG(id string) (*dag.DAG, error) {
 	return record.ToDAG()
 }
 
-func (r *Repository) ListDAGs() ([]*dag.DAG, error) {
+func (r *Repository) ListDAGs() ([]*types.DAG, error) {
 	var records []DAGRecord
 	if err := r.db.Where("is_active = ?", true).Find(&records).Error; err != nil {
 		return nil, err
 	}
 
-	var dags []*dag.DAG
+	var dags []*types.DAG
 	for _, record := range records {
 		d, err := record.ToDAG()
 		if err != nil {
@@ -75,10 +75,10 @@ func (r *Repository) DeleteDAG(id string) error {
 	return r.db.Model(&DAGRecord{}).Where("id = ?", id).Update("is_active", false).Error
 }
 
-func (r *Repository) CreateDAGRun(dagID string) (*dag.DAGRun, error) {
+func (r *Repository) CreateDAGRun(dagID string) (*types.DAGRun, error) {
 	record := DAGRunRecord{
 		DAGID:     dagID,
-		Status:    string(dag.RunStatusPending),
+		Status:    string(types.RunStatusPending),
 		CreatedAt: time.Now(),
 		UpdatedAt: time.Now(),
 	}
@@ -90,11 +90,11 @@ func (r *Repository) CreateDAGRun(dagID string) (*dag.DAGRun, error) {
 	return record.ToDAGRun(), nil
 }
 
-func (r *Repository) GetDAGRun(runID uint) (*dag.DAGRun, error) {
+func (r *Repository) GetDAGRun(runID uint) (*types.DAGRun, error) {
 	var record DAGRunRecord
 	if err := r.db.Preload("TaskRuns").Where("id = ?", runID).First(&record).Error; err != nil {
 		if err == gorm.ErrRecordNotFound {
-			return nil, dag.ErrRunNotFound
+			return nil, types.ErrRunNotFound
 		}
 		return nil, err
 	}
@@ -102,13 +102,13 @@ func (r *Repository) GetDAGRun(runID uint) (*dag.DAGRun, error) {
 	return record.ToDAGRun(), nil
 }
 
-func (r *Repository) UpdateDAGRunStatus(runID uint, status dag.RunStatus, finishedAt *time.Time) error {
+func (r *Repository) UpdateDAGRunStatus(runID uint, status types.RunStatus, finishedAt *time.Time) error {
 	updates := map[string]interface{}{
 		"status":     string(status),
 		"updated_at": time.Now(),
 	}
 
-	if status == dag.RunStatusRunning {
+	if status == types.RunStatusRunning {
 		updates["started_at"] = time.Now()
 	}
 
@@ -119,11 +119,11 @@ func (r *Repository) UpdateDAGRunStatus(runID uint, status dag.RunStatus, finish
 	return r.db.Model(&DAGRunRecord{}).Where("id = ?", runID).Updates(updates).Error
 }
 
-func (r *Repository) CreateTaskRun(runID uint, taskID string) (*dag.TaskRun, error) {
+func (r *Repository) CreateTaskRun(runID uint, taskID string) (*types.TaskRun, error) {
 	record := TaskRunRecord{
 		RunID:     runID,
 		TaskID:    taskID,
-		Status:    string(dag.TaskStatusPending),
+		Status:    string(types.TaskStatusPending),
 		CreatedAt: time.Now(),
 		UpdatedAt: time.Now(),
 	}
@@ -135,7 +135,7 @@ func (r *Repository) CreateTaskRun(runID uint, taskID string) (*dag.TaskRun, err
 	return record.ToTaskRun(), nil
 }
 
-func (r *Repository) UpdateTaskRun(taskRunID uint, status dag.TaskStatus, output, errorMsg string, finishedAt *time.Time) error {
+func (r *Repository) UpdateTaskRun(taskRunID uint, status types.TaskStatus, output, errorMsg string, finishedAt *time.Time) error {
 	updates := map[string]interface{}{
 		"status":     string(status),
 		"output":     output,
@@ -143,7 +143,7 @@ func (r *Repository) UpdateTaskRun(taskRunID uint, status dag.TaskStatus, output
 		"updated_at": time.Now(),
 	}
 
-	if status == dag.TaskStatusRunning {
+	if status == types.TaskStatusRunning {
 		updates["started_at"] = time.Now()
 	}
 
@@ -154,7 +154,7 @@ func (r *Repository) UpdateTaskRun(taskRunID uint, status dag.TaskStatus, output
 	return r.db.Model(&TaskRunRecord{}).Where("id = ?", taskRunID).Updates(updates).Error
 }
 
-func (r *Repository) GetDAGRuns(dagID string, limit int) ([]*dag.DAGRun, error) {
+func (r *Repository) GetDAGRuns(dagID string, limit int) ([]*types.DAGRun, error) {
 	var records []DAGRunRecord
 	query := r.db.Preload("TaskRuns").Where("dag_id = ?", dagID).Order("created_at DESC")
 	
@@ -166,7 +166,7 @@ func (r *Repository) GetDAGRuns(dagID string, limit int) ([]*dag.DAGRun, error) 
 		return nil, err
 	}
 
-	var runs []*dag.DAGRun
+	var runs []*types.DAGRun
 	for _, record := range records {
 		runs = append(runs, record.ToDAGRun())
 	}
@@ -174,16 +174,16 @@ func (r *Repository) GetDAGRuns(dagID string, limit int) ([]*dag.DAGRun, error) 
 	return runs, nil
 }
 
-func (r *Repository) GetActiveDAGRuns() ([]*dag.DAGRun, error) {
+func (r *Repository) GetActiveDAGRuns() ([]*types.DAGRun, error) {
 	var records []DAGRunRecord
 	if err := r.db.Preload("TaskRuns").Where("status IN ?", []string{
-		string(dag.RunStatusPending),
-		string(dag.RunStatusRunning),
+		string(types.RunStatusPending),
+		string(types.RunStatusRunning),
 	}).Find(&records).Error; err != nil {
 		return nil, err
 	}
 
-	var runs []*dag.DAGRun
+	var runs []*types.DAGRun
 	for _, record := range records {
 		runs = append(runs, record.ToDAGRun())
 	}

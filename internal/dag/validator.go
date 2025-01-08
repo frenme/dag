@@ -4,6 +4,8 @@ import (
 	"fmt"
 	"regexp"
 	"strings"
+
+	"goflow/internal/types"
 )
 
 type ValidationError struct {
@@ -40,7 +42,7 @@ func (v *Validator) GetErrors() []ValidationError {
 	return v.errors
 }
 
-func (v *Validator) ValidateDAG(dag *DAG) error {
+func (v *Validator) ValidateDAG(dag *types.DAG) error {
 	v.validateDAGBasics(dag)
 	v.validateTasks(dag)
 	v.validateDependencies(dag)
@@ -53,7 +55,7 @@ func (v *Validator) ValidateDAG(dag *DAG) error {
 	return nil
 }
 
-func (v *Validator) validateDAGBasics(dag *DAG) {
+func (v *Validator) validateDAGBasics(dag *types.DAG) {
 	if dag.ID == "" {
 		v.AddError("id", "DAG ID is required")
 	} else if !isValidID(dag.ID) {
@@ -69,7 +71,7 @@ func (v *Validator) validateDAGBasics(dag *DAG) {
 	}
 }
 
-func (v *Validator) validateTasks(dag *DAG) {
+func (v *Validator) validateTasks(dag *types.DAG) {
 	taskIDs := make(map[string]bool)
 
 	for i, task := range dag.Tasks {
@@ -97,19 +99,19 @@ func (v *Validator) validateTasks(dag *DAG) {
 	}
 }
 
-func (v *Validator) validateTaskType(task Task, prefix string) {
-	switch task.Type {
-	case TaskTypeShell:
+func (v *Validator) validateTaskType(task types.Task, prefix string) {
+		switch task.Type {
+	case types.TaskTypeShell:
 		if task.Command == "" {
 			v.AddError(fmt.Sprintf("%s.command", prefix), "shell command is required")
 		}
-	case TaskTypeHTTP:
+	case types.TaskTypeHTTP:
 		if task.URL == "" {
 			v.AddError(fmt.Sprintf("%s.url", prefix), "HTTP URL is required")
 		} else if !isValidURL(task.URL) {
 			v.AddError(fmt.Sprintf("%s.url", prefix), "invalid HTTP URL format")
 		}
-
+		
 		if task.Method != "" {
 			validMethods := map[string]bool{
 				"GET": true, "POST": true, "PUT": true, "PATCH": true, "DELETE": true, "HEAD": true, "OPTIONS": true,
@@ -118,7 +120,7 @@ func (v *Validator) validateTaskType(task Task, prefix string) {
 				v.AddError(fmt.Sprintf("%s.method", prefix), "invalid HTTP method")
 			}
 		}
-	case TaskTypeFunc:
+	case types.TaskTypeFunc:
 		if task.Function == "" {
 			v.AddError(fmt.Sprintf("%s.function", prefix), "function name is required")
 		}
@@ -127,7 +129,7 @@ func (v *Validator) validateTaskType(task Task, prefix string) {
 	}
 }
 
-func (v *Validator) validateTaskConfiguration(task Task, prefix string) {
+func (v *Validator) validateTaskConfiguration(task types.Task, prefix string) {
 	if task.TimeoutSecs < 0 {
 		v.AddError(fmt.Sprintf("%s.timeout_seconds", prefix), "timeout must be non-negative")
 	}
@@ -141,7 +143,7 @@ func (v *Validator) validateTaskConfiguration(task Task, prefix string) {
 	}
 }
 
-func (v *Validator) validateDependencies(dag *DAG) {
+func (v *Validator) validateDependencies(dag *types.DAG) {
 	taskIDs := make(map[string]bool)
 	for _, task := range dag.Tasks {
 		taskIDs[task.ID] = true
@@ -171,7 +173,7 @@ func (v *Validator) validateDependencies(dag *DAG) {
 	}
 }
 
-func (v *Validator) validateSchedule(dag *DAG) {
+func (v *Validator) validateSchedule(dag *types.DAG) {
 	if dag.Schedule == nil {
 		return
 	}
@@ -193,7 +195,7 @@ func (v *Validator) validateSchedule(dag *DAG) {
 	}
 }
 
-func (v *Validator) hasCycles(dag *DAG) bool {
+func (v *Validator) hasCycles(dag *types.DAG) bool {
 	visited := make(map[string]bool)
 	recStack := make(map[string]bool)
 
@@ -207,11 +209,11 @@ func (v *Validator) hasCycles(dag *DAG) bool {
 	return false
 }
 
-func (v *Validator) hasCyclesUtil(dag *DAG, taskID string, visited, recStack map[string]bool) bool {
+func (v *Validator) hasCyclesUtil(dag *types.DAG, taskID string, visited, recStack map[string]bool) bool {
 	visited[taskID] = true
 	recStack[taskID] = true
 
-	task := dag.getTaskByID(taskID)
+	task := dag.GetTaskByID(taskID)
 	if task == nil {
 		return false
 	}

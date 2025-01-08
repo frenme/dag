@@ -4,7 +4,7 @@ import (
 	"context"
 	"fmt"
 
-	"goflow/internal/dag"
+	"goflow/internal/types"
 )
 
 type FunctionExecutor struct {
@@ -20,11 +20,11 @@ func NewFunctionExecutor() *FunctionExecutor {
 	return executor
 }
 
-func (e *FunctionExecutor) CanExecute(taskType dag.TaskType) bool {
-	return taskType == dag.TaskTypeFunc
+func (e *FunctionExecutor) CanExecute(taskType types.TaskType) bool {
+	return taskType == types.TaskTypeFunc
 }
 
-func (e *FunctionExecutor) Execute(ctx context.Context, task *dag.Task, env map[string]string) (*ExecutionResult, error) {
+func (e *FunctionExecutor) Execute(ctx context.Context, task *types.Task, env map[string]string) (*ExecutionResult, error) {
 	if task.Function == "" {
 		return nil, fmt.Errorf("function name is required")
 	}

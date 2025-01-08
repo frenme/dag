@@ -10,6 +10,7 @@ import (
 	"github.com/robfig/cron/v3"
 	"goflow/internal/dag"
 	"goflow/internal/storage"
+	"goflow/internal/types"
 )
 
 type Scheduler struct {
@@ -25,7 +26,7 @@ type Scheduler struct {
 
 type ScheduleJob struct {
 	DAGID    string
-	Schedule *dag.Schedule
+	Schedule *types.Schedule
 }
 
 func NewScheduler(repository *storage.Repository, engine *dag.Engine, logger *log.Logger) *Scheduler {
@@ -70,7 +71,7 @@ func (s *Scheduler) Stop() {
 	s.logger.Println("Scheduler stopped")
 }
 
-func (s *Scheduler) ScheduleDAG(dagID string, schedule *dag.Schedule) error {
+func (s *Scheduler) ScheduleDAG(dagID string, schedule *types.Schedule) error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 
@@ -150,7 +151,7 @@ func (s *Scheduler) GetScheduledJobs() map[string]string {
 	return jobs
 }
 
-func (s *Scheduler) TriggerDAG(dagID string) (*dag.DAGRun, error) {
+func (s *Scheduler) TriggerDAG(dagID string) (*types.DAGRun, error) {
 	s.logger.Printf("Manually triggering DAG: %s", dagID)
 	
 	run, err := s.engine.ExecuteDAG(s.ctx, dagID)

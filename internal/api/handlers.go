@@ -12,6 +12,7 @@ import (
 	"goflow/internal/metrics"
 	"goflow/internal/scheduler"
 	"goflow/internal/storage"
+	"goflow/internal/types"
 	"goflow/internal/version"
 
 	"github.com/gorilla/mux"
@@ -91,7 +92,7 @@ func (s *Server) getDAG(w http.ResponseWriter, r *http.Request) {
 
 	dag, err := s.repository.GetDAG(dagID)
 	if err != nil {
-		if err == dag.ErrDAGNotFound {
+		if err == types.ErrDAGNotFound {
 			s.sendError(w, http.StatusNotFound, "DAG not found", err)
 		} else {
 			s.sendError(w, http.StatusInternalServerError, "Failed to get DAG", err)
@@ -173,7 +174,7 @@ func (s *Server) listRuns(w http.ResponseWriter, r *http.Request) {
 		}
 	}
 
-	var runs []*dag.DAGRun
+	var runs []*types.DAGRun
 	var err error
 
 	if dagID != "" {
@@ -202,7 +203,7 @@ func (s *Server) getRun(w http.ResponseWriter, r *http.Request) {
 
 	run, err := s.repository.GetDAGRun(uint(runID))
 	if err != nil {
-		if err == dag.ErrRunNotFound {
+		if err == types.ErrRunNotFound {
 			s.sendError(w, http.StatusNotFound, "Run not found", err)
 		} else {
 			s.sendError(w, http.StatusInternalServerError, "Failed to get run", err)
@@ -225,7 +226,7 @@ func (s *Server) getRunTasks(w http.ResponseWriter, r *http.Request) {
 
 	run, err := s.repository.GetDAGRun(uint(runID))
 	if err != nil {
-		if err == dag.ErrRunNotFound {
+		if err == types.ErrRunNotFound {
 			s.sendError(w, http.StatusNotFound, "Run not found", err)
 		} else {
 			s.sendError(w, http.StatusInternalServerError, "Failed to get run", err)

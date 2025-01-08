@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"goflow/internal/dag"
+	"goflow/internal/types"
 )
 
 type HTTPExecutor struct {
@@ -24,11 +24,11 @@ func NewHTTPExecutor() *HTTPExecutor {
 	}
 }
 
-func (e *HTTPExecutor) CanExecute(taskType dag.TaskType) bool {
-	return taskType == dag.TaskTypeHTTP
+func (e *HTTPExecutor) CanExecute(taskType types.TaskType) bool {
+	return taskType == types.TaskTypeHTTP
 }
 
-func (e *HTTPExecutor) Execute(ctx context.Context, task *dag.Task, env map[string]string) (*ExecutionResult, error) {
+func (e *HTTPExecutor) Execute(ctx context.Context, task *types.Task, env map[string]string) (*ExecutionResult, error) {
 	if task.URL == "" {
 		return nil, fmt.Errorf("HTTP URL is required")
 	}

@@ -2,7 +2,7 @@ package executor
 
 import (
 	"context"
-	"goflow/internal/dag"
+	"goflow/internal/types"
 )
 
 type ExecutionResult struct {
@@ -12,31 +12,31 @@ type ExecutionResult struct {
 }
 
 type TaskExecutor interface {
-	Execute(ctx context.Context, task *dag.Task, env map[string]string) (*ExecutionResult, error)
-	CanExecute(taskType dag.TaskType) bool
+	Execute(ctx context.Context, task *types.Task, env map[string]string) (*ExecutionResult, error)
+	CanExecute(taskType types.TaskType) bool
 }
 
 type ExecutorRegistry struct {
-	executors map[dag.TaskType]TaskExecutor
+	executors map[types.TaskType]TaskExecutor
 }
 
 func NewExecutorRegistry() *ExecutorRegistry {
 	return &ExecutorRegistry{
-		executors: make(map[dag.TaskType]TaskExecutor),
+		executors: make(map[types.TaskType]TaskExecutor),
 	}
 }
 
-func (r *ExecutorRegistry) Register(taskType dag.TaskType, executor TaskExecutor) {
+func (r *ExecutorRegistry) Register(taskType types.TaskType, executor TaskExecutor) {
 	r.executors[taskType] = executor
 }
 
-func (r *ExecutorRegistry) GetExecutor(taskType dag.TaskType) (TaskExecutor, bool) {
+func (r *ExecutorRegistry) GetExecutor(taskType types.TaskType) (TaskExecutor, bool) {
 	executor, exists := r.executors[taskType]
 	return executor, exists
 }
 
 func (r *ExecutorRegistry) RegisterDefaults() {
-	r.Register(dag.TaskTypeShell, NewShellExecutor())
-	r.Register(dag.TaskTypeHTTP, NewHTTPExecutor())
-	r.Register(dag.TaskTypeFunc, NewFunctionExecutor())
+	r.Register(types.TaskTypeShell, NewShellExecutor())
+	r.Register(types.TaskTypeHTTP, NewHTTPExecutor())
+	r.Register(types.TaskTypeFunc, NewFunctionExecutor())
 }

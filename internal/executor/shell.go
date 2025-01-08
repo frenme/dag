@@ -9,7 +9,7 @@ import (
 	"strings"
 	"time"
 
-	"goflow/internal/dag"
+	"goflow/internal/types"
 )
 
 type ShellExecutor struct{}
@@ -18,11 +18,11 @@ func NewShellExecutor() *ShellExecutor {
 	return &ShellExecutor{}
 }
 
-func (e *ShellExecutor) CanExecute(taskType dag.TaskType) bool {
-	return taskType == dag.TaskTypeShell
+func (e *ShellExecutor) CanExecute(taskType types.TaskType) bool {
+	return taskType == types.TaskTypeShell
 }
 
-func (e *ShellExecutor) Execute(ctx context.Context, task *dag.Task, env map[string]string) (*ExecutionResult, error) {
+func (e *ShellExecutor) Execute(ctx context.Context, task *types.Task, env map[string]string) (*ExecutionResult, error) {
 	if task.Command == "" {
 		return nil, fmt.Errorf("shell command is required")
 	}

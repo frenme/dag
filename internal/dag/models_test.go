@@ -2,24 +2,26 @@ package dag
 
 import (
 	"testing"
+
+	"goflow/internal/types"
 )
 
 func TestDAGValidation(t *testing.T) {
 	tests := []struct {
 		name    string
-		dag     *DAG
+		dag     *types.DAG
 		wantErr bool
 	}{
 		{
 			name: "valid DAG",
-			dag: &DAG{
+			dag: &types.DAG{
 				ID:   "test_dag",
 				Name: "Test DAG",
-				Tasks: []Task{
+				Tasks: []types.Task{
 					{
 						ID:      "task1",
 						Name:    "Task 1",
-						Type:    TaskTypeShell,
+						Type:    types.TaskTypeShell,
 						Command: "echo 'hello'",
 					},
 				},
@@ -28,13 +30,13 @@ func TestDAGValidation(t *testing.T) {
 		},
 		{
 			name: "DAG without ID",
-			dag: &DAG{
+			dag: &types.DAG{
 				Name: "Test DAG",
-				Tasks: []Task{
+				Tasks: []types.Task{
 					{
 						ID:      "task1",
 						Name:    "Task 1",
-						Type:    TaskTypeShell,
+						Type:    types.TaskTypeShell,
 						Command: "echo 'hello'",
 					},
 				},
@@ -43,10 +45,10 @@ func TestDAGValidation(t *testing.T) {
 		},
 		{
 			name: "DAG without tasks",
-			dag: &DAG{
+			dag: &types.DAG{
 				ID:    "test_dag",
 				Name:  "Test DAG",
-				Tasks: []Task{},
+				Tasks: []types.Task{},
 			},
 			wantErr: true,
 		},
@@ -63,21 +65,21 @@ func TestDAGValidation(t *testing.T) {
 }
 
 func TestDAGCycleDetection(t *testing.T) {
-	dag := &DAG{
+	dag := &types.DAG{
 		ID:   "cycle_test",
 		Name: "Cycle Test DAG",
-		Tasks: []Task{
+		Tasks: []types.Task{
 			{
 				ID:        "task1",
 				Name:      "Task 1",
-				Type:      TaskTypeShell,
+				Type:      types.TaskTypeShell,
 				Command:   "echo 'task1'",
 				DependsOn: []string{"task2"},
 			},
 			{
 				ID:        "task2",
 				Name:      "Task 2",
-				Type:      TaskTypeShell,
+				Type:      types.TaskTypeShell,
 				Command:   "echo 'task2'",
 				DependsOn: []string{"task1"},
 			},
@@ -91,27 +93,27 @@ func TestDAGCycleDetection(t *testing.T) {
 }
 
 func TestGetRootTasks(t *testing.T) {
-	dag := &DAG{
+	dag := &types.DAG{
 		ID:   "root_test",
 		Name: "Root Test DAG",
-		Tasks: []Task{
+		Tasks: []types.Task{
 			{
 				ID:      "root1",
 				Name:    "Root Task 1",
-				Type:    TaskTypeShell,
+				Type:    types.TaskTypeShell,
 				Command: "echo 'root1'",
 			},
 			{
 				ID:        "child1",
 				Name:      "Child Task 1",
-				Type:      TaskTypeShell,
+				Type:      types.TaskTypeShell,
 				Command:   "echo 'child1'",
 				DependsOn: []string{"root1"},
 			},
 			{
 				ID:      "root2",
 				Name:    "Root Task 2",
-				Type:    TaskTypeShell,
+				Type:    types.TaskTypeShell,
 				Command: "echo 'root2'",
 			},
 		},
