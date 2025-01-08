@@ -45,11 +45,11 @@ func (v *Validator) ValidateDAG(dag *DAG) error {
 	v.validateTasks(dag)
 	v.validateDependencies(dag)
 	v.validateSchedule(dag)
-	
+
 	if v.HasErrors() {
 		return fmt.Errorf("DAG validation failed: %d errors found", len(v.errors))
 	}
-	
+
 	return nil
 }
 
@@ -59,11 +59,11 @@ func (v *Validator) validateDAGBasics(dag *DAG) {
 	} else if !isValidID(dag.ID) {
 		v.AddError("id", "DAG ID must contain only alphanumeric characters, hyphens, and underscores")
 	}
-	
+
 	if dag.Name == "" {
 		v.AddError("name", "DAG name is required")
 	}
-	
+
 	if len(dag.Tasks) == 0 {
 		v.AddError("tasks", "at least one task is required")
 	}
@@ -71,27 +71,27 @@ func (v *Validator) validateDAGBasics(dag *DAG) {
 
 func (v *Validator) validateTasks(dag *DAG) {
 	taskIDs := make(map[string]bool)
-	
+
 	for i, task := range dag.Tasks {
 		taskPrefix := fmt.Sprintf("tasks[%d]", i)
-		
+
 		if task.ID == "" {
 			v.AddError(fmt.Sprintf("%s.id", taskPrefix), "task ID is required")
 		} else {
 			if !isValidID(task.ID) {
 				v.AddError(fmt.Sprintf("%s.id", taskPrefix), "task ID must contain only alphanumeric characters, hyphens, and underscores")
 			}
-			
+
 			if taskIDs[task.ID] {
 				v.AddError(fmt.Sprintf("%s.id", taskPrefix), fmt.Sprintf("duplicate task ID: %s", task.ID))
 			}
 			taskIDs[task.ID] = true
 		}
-		
+
 		if task.Name == "" {
 			v.AddError(fmt.Sprintf("%s.name", taskPrefix), "task name is required")
 		}
-		
+
 		v.validateTaskType(task, taskPrefix)
 		v.validateTaskConfiguration(task, taskPrefix)
 	}
@@ -109,7 +109,7 @@ func (v *Validator) validateTaskType(task Task, prefix string) {
 		} else if !isValidURL(task.URL) {
 			v.AddError(fmt.Sprintf("%s.url", prefix), "invalid HTTP URL format")
 		}
-		
+
 		if task.Method != "" {
 			validMethods := map[string]bool{
 				"GET": true, "POST": true, "PUT": true, "PATCH": true, "DELETE": true, "HEAD": true, "OPTIONS": true,
@@ -131,11 +131,11 @@ func (v *Validator) validateTaskConfiguration(task Task, prefix string) {
 	if task.TimeoutSecs < 0 {
 		v.AddError(fmt.Sprintf("%s.timeout_seconds", prefix), "timeout must be non-negative")
 	}
-	
+
 	if task.RetryCount < 0 {
 		v.AddError(fmt.Sprintf("%s.retry_count", prefix), "retry count must be non-negative")
 	}
-	
+
 	if task.RetryCount > 10 {
 		v.AddError(fmt.Sprintf("%s.retry_count", prefix), "retry count should not exceed 10")
 	}
@@ -146,26 +146,26 @@ func (v *Validator) validateDependencies(dag *DAG) {
 	for _, task := range dag.Tasks {
 		taskIDs[task.ID] = true
 	}
-	
+
 	for i, task := range dag.Tasks {
 		for j, dep := range task.DependsOn {
 			if dep == "" {
 				v.AddError(fmt.Sprintf("tasks[%d].depends_on[%d]", i, j), "dependency cannot be empty")
 				continue
 			}
-			
+
 			if dep == task.ID {
 				v.AddError(fmt.Sprintf("tasks[%d].depends_on[%d]", i, j), "task cannot depend on itself")
 				continue
 			}
-			
+
 			if !taskIDs[dep] {
 				v.AddError(fmt.Sprintf("tasks[%d].depends_on[%d]", i, j), fmt.Sprintf("dependency references non-existent task: %s", dep))
 				continue
 			}
 		}
 	}
-	
+
 	if v.hasCycles(dag) {
 		v.AddError("dependencies", "circular dependency detected")
 	}
@@ -175,17 +175,17 @@ func (v *Validator) validateSchedule(dag *DAG) {
 	if dag.Schedule == nil {
 		return
 	}
-	
+
 	if dag.Schedule.Cron == "" && dag.Schedule.Interval == "" {
 		v.AddError("schedule", "either cron or interval must be specified")
 		return
 	}
-	
+
 	if dag.Schedule.Cron != "" && dag.Schedule.Interval != "" {
 		v.AddError("schedule", "cannot specify both cron and interval")
 		return
 	}
-	
+
 	if dag.Schedule.Cron != "" {
 		if !isValidCron(dag.Schedule.Cron) {
 			v.AddError("schedule.cron", "invalid cron expression")
@@ -196,7 +196,7 @@ func (v *Validator) validateSchedule(dag *DAG) {
 func (v *Validator) hasCycles(dag *DAG) bool {
 	visited := make(map[string]bool)
 	recStack := make(map[string]bool)
-	
+
 	for _, task := range dag.Tasks {
 		if !visited[task.ID] {
 			if v.hasCyclesUtil(dag, task.ID, visited, recStack) {
@@ -210,12 +210,12 @@ func (v *Validator) hasCycles(dag *DAG) bool {
 func (v *Validator) hasCyclesUtil(dag *DAG, taskID string, visited, recStack map[string]bool) bool {
 	visited[taskID] = true
 	recStack[taskID] = true
-	
+
 	task := dag.getTaskByID(taskID)
 	if task == nil {
 		return false
 	}
-	
+
 	for _, dep := range task.DependsOn {
 		if !visited[dep] && v.hasCyclesUtil(dag, dep, visited, recStack) {
 			return true
@@ -223,7 +223,7 @@ func (v *Validator) hasCyclesUtil(dag *DAG, taskID string, visited, recStack map
 			return true
 		}
 	}
-	
+
 	recStack[taskID] = false
 	return false
 }

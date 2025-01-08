@@ -16,12 +16,12 @@ const (
 type TaskStatus string
 
 const (
-	TaskStatusPending   TaskStatus = "pending"
-	TaskStatusRunning   TaskStatus = "running"
-	TaskStatusSuccess   TaskStatus = "success"
-	TaskStatusFailed    TaskStatus = "failed"
-	TaskStatusSkipped   TaskStatus = "skipped"
-	TaskStatusRetrying  TaskStatus = "retrying"
+	TaskStatusPending  TaskStatus = "pending"
+	TaskStatusRunning  TaskStatus = "running"
+	TaskStatusSuccess  TaskStatus = "success"
+	TaskStatusFailed   TaskStatus = "failed"
+	TaskStatusSkipped  TaskStatus = "skipped"
+	TaskStatusRetrying TaskStatus = "retrying"
 )
 
 type RunStatus string
@@ -35,19 +35,19 @@ const (
 )
 
 type Task struct {
-	ID           string            `json:"id" yaml:"id"`
-	Name         string            `json:"name" yaml:"name"`
-	Type         TaskType          `json:"type" yaml:"type"`
-	Command      string            `json:"command,omitempty" yaml:"command,omitempty"`
-	URL          string            `json:"url,omitempty" yaml:"url,omitempty"`
-	Method       string            `json:"method,omitempty" yaml:"method,omitempty"`
-	Headers      map[string]string `json:"headers,omitempty" yaml:"headers,omitempty"`
-	Body         string            `json:"body,omitempty" yaml:"body,omitempty"`
-	Function     string            `json:"function,omitempty" yaml:"function,omitempty"`
-	DependsOn    []string          `json:"depends_on,omitempty" yaml:"depends_on,omitempty"`
-	RetryCount   int               `json:"retry_count,omitempty" yaml:"retry_count,omitempty"`
-	TimeoutSecs  int               `json:"timeout_seconds,omitempty" yaml:"timeout_seconds,omitempty"`
-	Environment  map[string]string `json:"environment,omitempty" yaml:"environment,omitempty"`
+	ID          string            `json:"id" yaml:"id"`
+	Name        string            `json:"name" yaml:"name"`
+	Type        TaskType          `json:"type" yaml:"type"`
+	Command     string            `json:"command,omitempty" yaml:"command,omitempty"`
+	URL         string            `json:"url,omitempty" yaml:"url,omitempty"`
+	Method      string            `json:"method,omitempty" yaml:"method,omitempty"`
+	Headers     map[string]string `json:"headers,omitempty" yaml:"headers,omitempty"`
+	Body        string            `json:"body,omitempty" yaml:"body,omitempty"`
+	Function    string            `json:"function,omitempty" yaml:"function,omitempty"`
+	DependsOn   []string          `json:"depends_on,omitempty" yaml:"depends_on,omitempty"`
+	RetryCount  int               `json:"retry_count,omitempty" yaml:"retry_count,omitempty"`
+	TimeoutSecs int               `json:"timeout_seconds,omitempty" yaml:"timeout_seconds,omitempty"`
+	Environment map[string]string `json:"environment,omitempty" yaml:"environment,omitempty"`
 }
 
 type Schedule struct {

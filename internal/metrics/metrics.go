@@ -8,20 +8,20 @@ import (
 type Metrics struct {
 	mu sync.RWMutex
 
-	DAGsTotal         int64
-	RunsTotal         int64
-	RunsSuccess       int64
-	RunsFailed        int64
-	TasksTotal        int64
-	TasksSuccess      int64
-	TasksFailed       int64
-	ScheduledJobs     int64
-	ActiveWorkers     int64
-	
-	LastRunTime       time.Time
-	AverageRunTime    time.Duration
-	
-	StartTime         time.Time
+	DAGsTotal     int64
+	RunsTotal     int64
+	RunsSuccess   int64
+	RunsFailed    int64
+	TasksTotal    int64
+	TasksSuccess  int64
+	TasksFailed   int64
+	ScheduledJobs int64
+	ActiveWorkers int64
+
+	LastRunTime    time.Time
+	AverageRunTime time.Duration
+
+	StartTime time.Time
 }
 
 var globalMetrics = &Metrics{
@@ -90,7 +90,7 @@ func (m *Metrics) UpdateRunTime(duration time.Duration) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	m.LastRunTime = time.Now()
-	
+
 	if m.AverageRunTime == 0 {
 		m.AverageRunTime = duration
 	} else {
@@ -101,51 +101,51 @@ func (m *Metrics) UpdateRunTime(duration time.Duration) {
 func (m *Metrics) GetSuccessRate() float64 {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
-	
+
 	if m.RunsTotal == 0 {
 		return 0.0
 	}
-	
+
 	return float64(m.RunsSuccess) / float64(m.RunsTotal) * 100.0
 }
 
 func (m *Metrics) GetTaskSuccessRate() float64 {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
-	
+
 	if m.TasksTotal == 0 {
 		return 0.0
 	}
-	
+
 	return float64(m.TasksSuccess) / float64(m.TasksTotal) * 100.0
 }
 
 func (m *Metrics) GetUptime() time.Duration {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
-	
+
 	return time.Since(m.StartTime)
 }
 
 func (m *Metrics) ToMap() map[string]interface{} {
 	m.mu.RLock()
 	defer m.mu.RUnlock()
-	
+
 	return map[string]interface{}{
-		"dags_total":         m.DAGsTotal,
-		"runs_total":         m.RunsTotal,
-		"runs_success":       m.RunsSuccess,
-		"runs_failed":        m.RunsFailed,
-		"tasks_total":        m.TasksTotal,
-		"tasks_success":      m.TasksSuccess,
-		"tasks_failed":       m.TasksFailed,
-		"scheduled_jobs":     m.ScheduledJobs,
-		"active_workers":     m.ActiveWorkers,
-		"success_rate":       m.GetSuccessRate(),
-		"task_success_rate":  m.GetTaskSuccessRate(),
-		"uptime_seconds":     int64(m.GetUptime().Seconds()),
-		"last_run_time":      m.LastRunTime.Unix(),
-		"average_run_time":   int64(m.AverageRunTime.Seconds()),
-		"start_time":         m.StartTime.Unix(),
+		"dags_total":        m.DAGsTotal,
+		"runs_total":        m.RunsTotal,
+		"runs_success":      m.RunsSuccess,
+		"runs_failed":       m.RunsFailed,
+		"tasks_total":       m.TasksTotal,
+		"tasks_success":     m.TasksSuccess,
+		"tasks_failed":      m.TasksFailed,
+		"scheduled_jobs":    m.ScheduledJobs,
+		"active_workers":    m.ActiveWorkers,
+		"success_rate":      m.GetSuccessRate(),
+		"task_success_rate": m.GetTaskSuccessRate(),
+		"uptime_seconds":    int64(m.GetUptime().Seconds()),
+		"last_run_time":     m.LastRunTime.Unix(),
+		"average_run_time":  int64(m.AverageRunTime.Seconds()),
+		"start_time":        m.StartTime.Unix(),
 	}
 }

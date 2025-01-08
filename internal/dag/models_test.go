@@ -17,9 +17,9 @@ func TestDAGValidation(t *testing.T) {
 				Name: "Test DAG",
 				Tasks: []Task{
 					{
-						ID:   "task1",
-						Name: "Task 1",
-						Type: TaskTypeShell,
+						ID:      "task1",
+						Name:    "Task 1",
+						Type:    TaskTypeShell,
 						Command: "echo 'hello'",
 					},
 				},
@@ -32,9 +32,9 @@ func TestDAGValidation(t *testing.T) {
 				Name: "Test DAG",
 				Tasks: []Task{
 					{
-						ID:   "task1",
-						Name: "Task 1",
-						Type: TaskTypeShell,
+						ID:      "task1",
+						Name:    "Task 1",
+						Type:    TaskTypeShell,
 						Command: "echo 'hello'",
 					},
 				},
@@ -44,8 +44,8 @@ func TestDAGValidation(t *testing.T) {
 		{
 			name: "DAG without tasks",
 			dag: &DAG{
-				ID:   "test_dag",
-				Name: "Test DAG",
+				ID:    "test_dag",
+				Name:  "Test DAG",
 				Tasks: []Task{},
 			},
 			wantErr: true,
@@ -76,7 +76,7 @@ func TestDAGCycleDetection(t *testing.T) {
 			},
 			{
 				ID:        "task2",
-				Name:      "Task 2", 
+				Name:      "Task 2",
 				Type:      TaskTypeShell,
 				Command:   "echo 'task2'",
 				DependsOn: []string{"task1"},

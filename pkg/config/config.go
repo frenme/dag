@@ -21,12 +21,12 @@ const (
 )
 
 type Config struct {
-	Port      string
-	Workers   int
-	Database  DatabaseConfig
-	DAGsDir   string
-	LogLevel  string
-	WebUIDir  string
+	Port     string
+	Workers  int
+	Database DatabaseConfig
+	DAGsDir  string
+	LogLevel string
+	WebUIDir string
 }
 
 type DatabaseConfig struct {

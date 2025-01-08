@@ -8,12 +8,13 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/gorilla/mux"
 	"goflow/internal/dag"
 	"goflow/internal/metrics"
 	"goflow/internal/scheduler"
 	"goflow/internal/storage"
 	"goflow/internal/version"
+
+	"github.com/gorilla/mux"
 )
 
 type Server struct {
@@ -246,18 +247,18 @@ func (s *Server) getTask(w http.ResponseWriter, r *http.Request) {
 	}
 
 	s.sendResponse(w, http.StatusOK, map[string]interface{}{
-		"id": taskID,
+		"id":      taskID,
 		"message": "Task details endpoint - implementation pending",
 	})
 }
 
 func (s *Server) getStatus(w http.ResponseWriter, r *http.Request) {
 	versionInfo := version.GetVersion()
-	
+
 	status := map[string]interface{}{
-		"status":     "healthy",
-		"version":    versionInfo,
-		"timestamp":  s.getCurrentTimestamp(),
+		"status":    "healthy",
+		"version":   versionInfo,
+		"timestamp": s.getCurrentTimestamp(),
 		"components": map[string]string{
 			"database":  "connected",
 			"scheduler": "running",

@@ -38,10 +38,10 @@ func (s *Server) recoveryMiddleware(next http.Handler) http.Handler {
 		defer func() {
 			if err := recover(); err != nil {
 				s.logger.Printf("Panic recovered: %v\n%s", err, debug.Stack())
-				
+
 				w.Header().Set("Content-Type", "application/json")
 				w.WriteHeader(http.StatusInternalServerError)
-				
+
 				response := APIResponse{
 					Error:   "Internal server error",
 					Message: "An unexpected error occurred",
@@ -64,17 +64,17 @@ func (s *Server) metricsMiddleware(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		start := time.Now()
 		wrapped := wrapResponseWriter(w)
-		
+
 		next.ServeHTTP(wrapped, r)
-		
+
 		duration := time.Since(start)
 		status := wrapped.Status()
-		
-		s.logger.Printf("%s %s %d %v %s", 
-			r.Method, 
-			r.URL.Path, 
-			status, 
-			duration, 
+
+		s.logger.Printf("%s %s %d %v %s",
+			r.Method,
+			r.URL.Path,
+			status,
+			duration,
 			r.RemoteAddr,
 		)
 	})
