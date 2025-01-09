@@ -149,3 +149,18 @@ func (m *Metrics) ToMap() map[string]interface{} {
 		"start_time":        m.StartTime.Unix(),
 	}
 }
+
+func (m *Metrics) Reset() {
+	m.mu.Lock()
+	defer m.mu.Unlock()
+	
+	m.DAGsTotal = 0
+	m.RunsTotal = 0
+	m.RunsSuccess = 0
+	m.RunsFailed = 0
+	m.TasksTotal = 0
+	m.TasksSuccess = 0
+	m.TasksFailed = 0
+	m.AverageRunTime = 0
+	m.LastRunTime = time.Time{}
+}

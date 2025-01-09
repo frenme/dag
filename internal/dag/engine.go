@@ -1,3 +1,4 @@
+// Package dag provides the core DAG execution engine and workflow orchestration logic.
 package dag
 
 import (
@@ -100,7 +101,7 @@ func (e *Engine) executeDAGRun(ctx context.Context, dag *types.DAG, run *types.D
 		if err != nil {
 			return fmt.Errorf("failed to create task run for %s: %w", task.ID, err)
 		}
-		
+
 		mu.Lock()
 		taskStatus[task.ID] = types.TaskStatusPending
 		taskRuns[task.ID] = taskRun
@@ -120,7 +121,7 @@ func (e *Engine) executeDAGRun(ctx context.Context, dag *types.DAG, run *types.D
 		var wg sync.WaitGroup
 		for _, task := range readyTasks {
 			wg.Add(1)
-			
+
 			mu.Lock()
 			taskStatus[task.ID] = types.TaskStatusRunning
 			taskRun := taskRuns[task.ID]
@@ -128,7 +129,7 @@ func (e *Engine) executeDAGRun(ctx context.Context, dag *types.DAG, run *types.D
 
 			go func(t types.Task, tr *types.TaskRun) {
 				defer wg.Done()
-				
+
 				execution := &TaskExecution{
 					Run:        run,
 					Task:       &t,
@@ -161,7 +162,7 @@ func (e *Engine) executeDAGRun(ctx context.Context, dag *types.DAG, run *types.D
 
 func (e *Engine) getReadyTasks(dag *types.DAG, taskStatus map[string]types.TaskStatus) []types.Task {
 	var ready []types.Task
-	
+
 	for _, task := range dag.Tasks {
 		if taskStatus[task.ID] != types.TaskStatusPending {
 			continue
@@ -284,7 +285,7 @@ func (pool *WorkerPool) executeTask(execution *TaskExecution) {
 		if execResult != nil && execResult.Error != "" {
 			errorMsg = execResult.Error
 		}
-		
+
 		engine.repository.UpdateTaskRun(taskRun.ID, types.TaskStatusFailed, "", errorMsg, &finishedAt)
 		execution.ResultChan <- &TaskExecutionResult{
 			TaskRun: taskRun,
@@ -304,4 +305,3 @@ func (pool *WorkerPool) executeTask(execution *TaskExecution) {
 		Error:   nil,
 	}
 }
-

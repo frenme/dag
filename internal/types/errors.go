@@ -1,3 +1,4 @@
+// Package types provides common error definitions used throughout the GoFlow system.
 package types
 
 import "errors"

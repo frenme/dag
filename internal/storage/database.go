@@ -1,3 +1,4 @@
+// Package storage handles data persistence layer with PostgreSQL database operations.
 package storage
 
 import (

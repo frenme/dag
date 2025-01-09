@@ -1,3 +1,4 @@
+// Package executor provides task execution interfaces and implementations for different task types.
 package executor
 
 import (

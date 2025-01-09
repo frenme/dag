@@ -236,7 +236,10 @@ func isValidID(id string) bool {
 }
 
 func isValidURL(url string) bool {
-	matched, _ := regexp.MatchString(`^https?://`, url)
+	if url == "" {
+		return false
+	}
+	matched, _ := regexp.MatchString(`^https?://[^\s]+`, url)
 	return matched
 }
 

@@ -20,14 +20,15 @@ import (
 )
 
 var (
-	port    = flag.String("port", "8080", "HTTP server port")
-	dbHost  = flag.String("db-host", "localhost", "Database host")
-	dbPort  = flag.Int("db-port", 5432, "Database port")
-	dbUser  = flag.String("db-user", "goflow", "Database user")
-	dbPass  = flag.String("db-password", "goflow123", "Database password")
-	dbName  = flag.String("db-name", "goflow", "Database name")
-	workers = flag.Int("workers", 4, "Number of worker goroutines")
-	dagsDir = flag.String("dags-dir", "./examples", "Directory containing DAG files")
+	port     = flag.String("port", "8080", "HTTP server port")
+	dbHost   = flag.String("db-host", "localhost", "Database host")
+	dbPort   = flag.Int("db-port", 5432, "Database port")
+	dbUser   = flag.String("db-user", "goflow", "Database user")
+	dbPass   = flag.String("db-password", "goflow123", "Database password")
+	dbName   = flag.String("db-name", "goflow", "Database name")
+	workers  = flag.Int("workers", 4, "Number of worker goroutines")
+	dagsDir  = flag.String("dags-dir", "./examples", "Directory containing DAG files")
+	logLevel = flag.String("log-level", "info", "Log level (debug, info, warn, error)")
 )
 
 func main() {

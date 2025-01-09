@@ -1,3 +1,4 @@
+// Package types defines core data structures used across the GoFlow DAG orchestration system.
 package types
 
 import (
